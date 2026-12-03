@@ -1,0 +1,283 @@
+================================================================================
+QUICKBITE FOOD DELIVERY PLATFORM — PROJECT EXPLANATION & VIVA GUIDE
+================================================================================
+
+1. PROJECT OVERVIEW AND FOLDER STRUCTURE
+--------------------------------------------------------------------------------
+QuickBite is a responsive, 100% offline multi-page web application for a Food
+Delivery Services platform built strictly using pure HTML5, CSS3, and Vanilla
+JavaScript (ES6+).
+
+Core Design Goals:
+- Zero external frameworks or libraries (no React, Bootstrap, Tailwind, jQuery).
+- Zero external CDNs, remote fonts, or icon libraries (uses system fonts and
+  inline SVGs so the project runs completely offline from local files).
+- Client-side persistence using browser localStorage instead of a backend server
+  or database.
+- Clean separation of concerns across HTML structure, CSS presentation, data
+  arrays, and application logic.
+
+Folder Structure:
+  webd suraj/
+  ├── index.html                            (Page 1: Home / Landing Page)
+  ├── menu.html                             (Page 2: Food Menu & Filters)
+  ├── cart.html                             (Page 3: Cart & Checkout)
+  ├── orders.html                           (Page 4: Order Tracking & History)
+  ├── contact.html                          (Page 5: Help, FAQ & Support)
+  ├── css/
+  │   └── styles.css                        (Shared responsive CSS, Light/Dark themes)
+  ├── js/
+  │   ├── data.js                           (Structured MENU_DATA, FAQ_DATA, PROMO_CODES)
+  │   └── main.js                           (IIFE app controller, DOM, storage, XSS safety)
+  └── PROJECT_EXPLANATION_AND_VIVA_GUIDE.txt (This documentation & viva guide)
+
+
+2. PAGE-BY-PAGE BREAKDOWN OF EACH HTML FILE
+--------------------------------------------------------------------------------
+All 5 pages share a sticky semantic <header>/<nav> with a live cart item count
+badge ([data-cart-badge]), a Light/Dark theme toggle (#theme-toggle), a mobile
+hamburger menu (#hamburger-btn), and a semantic <footer>. Each page identifies
+itself to js/main.js using <body data-page="...">:
+
+(a) index.html (data-page="home") — Home / Landing Page
+    - Hero section highlighting the 30-minute delivery promise, CTA buttons, and
+      animated stat counters (25 min, 1500+, 4.8★) driven by IntersectionObserver
+      and requestAnimationFrame.
+    - "How QuickBite Works" 3-step guide rendered with crisp inline SVGs.
+    - Featured / Popular Dishes section dynamically populated from MENU_DATA
+      (filtered by featured: true) with "+ Add to Cart" and "Details" modal.
+    - Customer Review card with interactive "Next Review" switcher.
+    - Weekly offers newsletter signup form using novalidate with regex email
+      validation and XSS-safe feedback.
+
+(b) menu.html (data-page="menu") — Food Menu Page
+    - Category filter pills: All, Pizza & Pasta, Burgers, Indian Meals, and
+      Desserts & Drinks.
+    - Dietary dropdown filter (All, Veg Only, Non-Veg Only).
+    - Live search input filtering dish names, descriptions, and categories.
+    - Sort dropdown (Featured, Price Low-to-High, Price High-to-Low, Highest Rated).
+    - Accessible Dish Details Modal (Escape key, Close button, backdrop click)
+      showing calories, prep time, ingredients list, and "+ Add to Cart".
+    - Persistent cart updates via localStorage with toast feedback and live
+      navbar badge synchronization.
+
+(c) cart.html (data-page="cart") — Cart & Checkout Page
+    - Reads cart items from localStorage and renders +/- quantity steppers and
+      Remove buttons using event delegation.
+    - Live bill summary calculating:
+      * Subtotal
+      * Promo code "FRESH20" for 20% off the food subtotal
+      * Delivery fee (₹40 flat fee, waived at ₹499+ free-delivery threshold)
+      * 5% GST/tax on the discounted subtotal
+      * Total payable amount
+    - Checkout delivery form (novalidate) validating Full Name, 10-digit Phone,
+      Street Address, 6-digit PIN Code, and Payment Method. On valid submit,
+      creates an order object, prepends it to localStorage orders, clears the
+      cart and promo code, and links to orders.html.
+
+(d) orders.html (data-page="orders") — Order Tracking & History Page
+    - Reads orders from localStorage (seeding DEFAULT_DEMO_ORDERS on first run).
+    - Renders a 4-stage live progress tracker for the latest order:
+      1. Order Placed  2. Preparing in Kitchen  3. Out for Delivery  4. Delivered
+    - Includes a demo "Advance Status (Demo)" button to step the active order
+      through all 4 stages.
+    - Displays a persistent "Rider Delivery Instructions" form saved to
+      localStorage.
+    - Lists all past orders with itemized breakdowns and includes a "Reset Demo
+      Data" button to restore initial sample data.
+
+(e) contact.html (data-page="contact") — Help, FAQ & Support Page
+    - Dynamically generates an accessible FAQ accordion from FAQ_DATA with
+      aria-expanded and aria-controls attributes.
+    - Includes a validated customer support form (novalidate) checking name,
+      email regex, and message length (>= 10 chars), displaying inline field
+      errors and an XSS-safe confirmation ticket rendered through escapeHTML().
+
+
+3. KEY HTML5, CSS3, AND JAVASCRIPT CONCEPTS USED
+--------------------------------------------------------------------------------
+HTML5 Concepts:
+- Semantic elements: <header>, <nav>, <main>, <section>, <article>, <aside>,
+  <footer>, and <blockquote> for clear document structure and SEO.
+- Accessibility (ARIA): skip-link, aria-label, aria-pressed, aria-expanded,
+  aria-controls, aria-live="polite", role="dialog", aria-modal="true", and
+  role="alert" on validation messages.
+- Custom data-* attributes: <body data-page="...">, data-dish-id, data-action,
+  data-category, data-qty-action, data-counter-target, and data-cart-badge.
+- novalidate attribute on forms so custom JavaScript handles all validation UX.
+
+CSS3 Concepts:
+- CSS Custom Properties (Variables) in :root for Light Theme and overridden in
+  body.dark-theme for instant, zero-reload theme switching.
+- CSS Grid (hero-grid, steps-grid, dish-grid with repeat(auto-fill, minmax()),
+  cart-layout, tracker-steps, contact-grid, footer-grid).
+- Flexbox for navbar alignment, filter pills, card footers, and button rows.
+- Sticky positioning (position: sticky; top: 0) with backdrop-filter blur.
+- Responsive @media queries at 992px (tablet) and 768px (mobile hamburger menu).
+- CSS Keyframe animation (@keyframes toastSlideIn) and smooth transitions.
+
+JavaScript (ES6+) Concepts:
+- IIFE (Immediately Invoked Function Expression) + "use strict" in both data.js
+  and main.js to avoid polluting the global window namespace.
+- Page Router Pattern: reads document.body.dataset.page on DOMContentLoaded to
+  invoke only the initializer needed for the active HTML page.
+- Event Delegation: single click listeners on parent containers (#menu-grid,
+  #cart-items-list, #faq-accordion, #category-pills) using event.target.closest()
+  for high performance and dynamic DOM support.
+- Higher-Order Array Methods: .filter(), .map(), .sort(), .reduce(), .find().
+- Web Storage API: localStorage.getItem() / setItem() wrapped with JSON.parse(),
+  JSON.stringify(), and try/catch error guards.
+- Security (XSS Prevention): escapeHTML() sanitizes &, <, >, ", and ' before
+  interpolating user input (names, addresses, rider notes, support messages)
+  into innerHTML.
+- IntersectionObserver & requestAnimationFrame for smooth stat counter animation.
+
+
+4. STEP-BY-STEP LIVE DEMO SCRIPT FOR EXAMINERS
+--------------------------------------------------------------------------------
+Follow this 3-minute walkthrough during evaluation:
+
+Step 1 — Home Page & Theme Toggle (index.html):
+  - Open index.html directly in Chrome/Edge (file:// or local server — no
+    internet needed).
+  - Point out the animated hero counters, 3-step SVG guide, and featured dishes.
+  - Click the Moon/Sun icon in the navbar to toggle Dark Theme, reload the page,
+    and show that Dark Theme persists via localStorage.
+  - Scroll to the newsletter form, submit an invalid email to show custom regex
+    error handling, then submit a valid email to show the confirmation message.
+
+Step 2 — Menu Filtering, Search & Modal (menu.html):
+  - Click "Menu" in the navbar.
+  - Click category pills ("Pizza & Pasta", "Indian Meals") and switch Veg Only.
+  - Type "paneer" in the live search box and sort by "Price: Low to High".
+  - Click "Details" on any dish to open the accessible modal, press Escape or
+    click "+ Add to Cart", and show the toast notification + navbar Cart badge.
+
+Step 3 — Cart Calculations, Promo Code & Checkout (cart.html):
+  - Click the Cart button in the navbar.
+  - Use the +/- quantity steppers to show live subtotal, 5% tax, and the
+    free-delivery threshold banner (₹499) updating automatically.
+  - Type "FRESH20" in Promo Code and click Apply to demonstrate 20% discount.
+  - Submit an empty checkout form to trigger custom inline field validation.
+  - Fill valid details (10-digit phone, 6-digit PIN) and click "Place Order Now".
+  - Show that the cart clears, the navbar badge resets to 0, and click
+    "Track Order Live ->".
+
+Step 4 — 4-Stage Order Tracker & Persistence (orders.html):
+  - Point out the newly placed order at Stage 1 ("Order Placed").
+  - Click "Advance Status (Demo)" repeatedly to move through "Preparing in
+    Kitchen", "Out for Delivery", and "Delivered".
+  - Enter a rider instruction (e.g., "Leave at gate"), save, refresh the page,
+    and prove it remains persisted in localStorage.
+  - Click "Reset Demo Data" to restore the default sample orders.
+
+Step 5 — Dynamic FAQ & XSS-Safe Support Form (contact.html):
+  - Click "Help & FAQ" in the navbar.
+  - Expand/collapse FAQ items generated dynamically from FAQ_DATA.
+  - Test XSS protection by typing `<script>alert(1)</script>` or `<b>Test</b>`
+    in the Support Name or Message field and submitting — show that escapeHTML()
+    renders it safely as plain text rather than executing HTML/scripts.
+
+
+5. 15 EXPECTED END-TERM VIVA QUESTIONS AND MODEL ANSWERS
+--------------------------------------------------------------------------------
+
+Q1. Why did you wrap js/main.js inside an IIFE (Immediately Invoked Function Expression)?
+A1. Wrapping code in `(function () { "use strict"; ... })();` creates a private
+    lexical scope so helper functions and constants (like STORAGE_KEYS or
+    escapeHTML) do not leak into the global window object or conflict with other
+    scripts.
+
+Q2. How does your single js/main.js file know which logic to run on each of the 5 pages?
+A2. Each HTML file sets a `data-page` attribute on `<body>` (e.g.,
+    `<body data-page="menu">`). On `DOMContentLoaded`, `main.js` reads
+    `document.body.dataset.page` and runs the matching initializer from an
+    initializer lookup map (`home`, `menu`, `cart`, `orders`, `contact`).
+
+Q3. What is Event Delegation and where did you use it?
+A3. Event delegation attaches one event listener to a parent container instead of
+    attaching listeners to every child element. In QuickBite, `#menu-grid`,
+    `#cart-items-list`, and `#faq-accordion` use a single click listener with
+    `event.target.closest(...)`. This reduces memory usage and keeps working
+    even when DOM elements are re-rendered dynamically.
+
+Q4. How do you prevent Cross-Site Scripting (XSS) attacks in this project?
+A4. Whenever user-entered strings (customer name, address, email, rider notes,
+    or support message) are displayed using `innerHTML`, they pass through
+    `escapeHTML()`, which converts `&`, `<`, `>`, `"`, and `'` into safe HTML
+    entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`), neutralizing injected
+    `<script>` or HTML tags.
+
+Q5. Why did you add the `novalidate` attribute to your HTML forms?
+A5. `novalidate` disables inconsistent native browser validation popups so our
+    custom JavaScript validation can display uniform, accessible inline error
+    messages under each invalid field (`role="alert"` and `.is-invalid` styles).
+
+Q6. How does cart persistence work across all 5 HTML pages without a backend?
+A6. Cart items are stored as a JSON string in `localStorage` under the key
+    `quickbite_cart`. Whenever an item is added, incremented, decremented, or
+    removed, `saveCart()` serializes the array with `JSON.stringify()` and
+    updates every `[data-cart-badge]` element. Every page reads the same
+    `localStorage` key on load.
+
+Q7. Explain how the Light and Dark theme toggle works and persists.
+A7. `css/styles.css` defines color tokens in `:root` for Light Mode and overrides
+    them under `body.dark-theme`. Clicking `#theme-toggle` toggles the
+    `dark-theme` class on `<body>` and saves `"dark"` or `"light"` in
+    `localStorage` (`quickbite_theme`). On page load, `initThemeToggle()` reads
+    that value and restores the user's preference.
+
+Q8. How did you calculate the bill totals on cart.html?
+A8. `calculateCartTotals()` uses `.reduce()` to sum `price * quantity` for the
+    subtotal. If promo code `FRESH20` is active, it subtracts a 20% discount.
+    If the subtotal is below ₹499 (and > 0), it adds a ₹40 delivery fee;
+    otherwise delivery is free. Finally, it computes 5% GST/tax on the
+    discounted subtotal and sums everything for the payable total.
+
+Q9. Why did you separate `js/data.js` from `js/main.js`?
+A9. Separating data (`MENU_DATA`, `FAQ_DATA`, `PROMO_CODES`, `DEFAULT_DEMO_ORDERS`)
+    from application logic follows the Separation of Concerns principle. You can
+    add new dishes, change prices, or add promo codes in `data.js` without
+    touching any DOM or calculation logic in `main.js`.
+
+Q10. How did you ensure the website runs 100% offline with zero external dependencies?
+A10. We avoided all CDNs, frameworks, Google Fonts, and external image/icon URLs.
+     Typography uses the OS `system-ui` font stack, all dish illustrations and
+     UI icons are crisp inline `<svg>` graphics, and all state lives in
+     `localStorage`.
+
+Q11. How did you make the Dish Details Modal and FAQ Accordion accessible?
+A11. The modal uses `role="dialog"`, `aria-modal="true"`, `aria-labelledby`,
+     focuses the close button on open, and closes on `Escape` key or backdrop
+     click. The FAQ accordion buttons toggle `aria-expanded` (`true`/`false`)
+     and reference their answer panels with `aria-controls` and `aria-labelledby`.
+
+Q12. What CSS layout techniques make the site responsive across desktop, tablet, and mobile?
+A12. We combined CSS Grid (`grid-template-columns: repeat(auto-fill, minmax(265px, 1fr))`
+     for dish cards) with Flexbox (navbar, steppers, card footers) and `@media`
+     breakpoints at `992px` and `768px`, where multi-column grids collapse to
+     single columns and the desktop menu transforms into a toggleable mobile
+     hamburger drawer.
+
+Q13. How do the animated statistics counters on index.html work?
+A13. `initStatCounters()` uses `IntersectionObserver` to detect when `.stat-value`
+     elements scroll into view, then animates each number from `0` to its
+     `data-counter-target` using `requestAnimationFrame` with a cubic ease-out
+     curve over 900ms.
+
+Q14. What happens when a user clicks "Place Order Now" on cart.html?
+A14. After validating name, 10-digit phone, address, and 6-digit PIN code,
+     `main.js` constructs an order object with a generated `QB-XXXX` ID,
+     timestamp, items snapshot, pricing breakdown, and `stageIndex: 0` ("Order
+     Placed"). It unshifts the order into `quickbite_orders` in `localStorage`,
+     clears `quickbite_cart` and `quickbite_promo`, resets the form, and displays
+     a link to `orders.html`.
+
+Q15. What are the limitations of using localStorage instead of a backend database, and how would you scale this project next?
+A15. `localStorage` is scoped to a single browser on one device (approx. 5MB
+     limit), does not share orders across users, and should never store real
+     passwords or payment secrets. To scale QuickBite into production, we would
+     connect `main.js` to REST/GraphQL APIs (Node.js/Express + PostgreSQL or
+     MongoDB), add server-side validation, JWT authentication, and WebSockets
+     for real-time kitchen/rider status updates.
+================================================================================
